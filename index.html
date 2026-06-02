@@ -1,511 +1,321 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-  <meta name="apple-mobile-web-app-capable" content="yes"/>
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="Watchlist"/>
-  <meta name="theme-color" content="#07090f"/>
-  <link rel="manifest" href="/manifest.json"/>
-  <link rel="apple-touch-icon" href="/icon-192.png"/>
-  <title>My Watchlist</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@300;400;500&display=swap');
-    :root {
-      --bg: #07090f; --bg2: #0a0f18; --bg3: #0d1520;
-      --border: #111827; --border2: #1a2332;
-      --text: #94a3b8; --text2: #e2e8f0; --text3: #334155; --text4: #475569;
-      --green: #22c55e; --red: #ef4444; --cyan: #06b6d4;
-      --orange: #f97316; --purple: #a855f7; --silver: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; min-height: 100vh; overscroll-behavior: none; }
-    body { padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
-
-    /* Header */
-    #header { padding: 20px 16px 12px; position: sticky; top: 0; background: var(--bg); z-index: 10; border-bottom: 1px solid var(--border); }
-    #header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-    #title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(22px,6vw,32px); color: var(--text2); letter-spacing: -0.02em; }
-    #subtitle { font-size: 8px; color: var(--text3); letter-spacing: 0.2em; margin-top: 2px; }
-    #refresh-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text4); transition: transform 0.4s; padding: 4px; }
-    #refresh-btn.spinning { animation: spin 0.8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Summary bar */
-    #summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .sum-pill { padding: 3px 10px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px; font-size: 8px; letter-spacing: 0.1em; white-space: nowrap; }
-
-    /* Filters */
-    #filters { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-    #filters::-webkit-scrollbar { display: none; }
-    .filter-btn { flex-shrink: 0; padding: 4px 10px; border-radius: 20px; font-size: 8px; letter-spacing: 0.1em; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--text3); font-family: inherit; transition: all 0.15s; }
-    .filter-btn.active { font-weight: 500; }
-
-    /* Sort bar */
-    #sort-bar { display: flex; gap: 5px; padding: 8px 16px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
-    #sort-bar::-webkit-scrollbar { display: none; }
-    .sort-btn { flex-shrink: 0; font-family: inherit; font-size: 8px; letter-spacing: 0.1em; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--border2); background: transparent; color: var(--text3); cursor: pointer; transition: all 0.15s; }
-    .sort-btn.active { background: var(--border2); color: var(--text); }
-
-    /* List */
-    #list { padding: 8px 0 80px; }
-
-    /* Group header */
-    .group-header { font-size: 8px; letter-spacing: 0.25em; padding: 14px 16px 4px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
-    .group-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
-
-    /* Row */
-    .stock-row { display: flex; align-items: center; padding: 11px 16px; gap: 8px; cursor: pointer; border-left: 2px solid transparent; transition: background 0.1s; }
-    .stock-row:active { background: rgba(255,255,255,0.02); }
-    .stock-row.open { background: var(--bg3); }
-    .row-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; opacity: 0.6; }
-    .row-ticker { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px; color: var(--text2); min-width: 48px; letter-spacing: 0.01em; }
-    .row-name { flex: 1; font-size: 9px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .badges { display: flex; gap: 3px; flex-shrink: 0; }
-    .badge { font-size: 7px; padding: 2px 5px; border-radius: 3px; letter-spacing: 0.08em; font-weight: 500; }
-    .badge-buy  { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
-    .badge-tgt  { background: rgba(251,191,36,0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
-    .row-price-block { text-align: right; min-width: 58px; flex-shrink: 0; }
-    .row-price { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; color: var(--text2); }
-    .row-chg { font-size: 9px; }
-    .row-upside-block { text-align: right; min-width: 40px; flex-shrink: 0; }
-    .row-upside-label { font-size: 7px; color: var(--text3); letter-spacing: 0.1em; }
-    .row-upside-val { font-size: 10px; color: var(--green); font-weight: 500; }
-    .row-arrow { font-size: 9px; color: var(--border2); flex-shrink: 0; transition: transform 0.15s; }
-    .row-arrow.open { transform: rotate(180deg); }
-    .loading-dots { color: var(--border2); font-size: 10px; }
-
-    /* Detail panel */
-    .detail { background: var(--bg2); border-left: 2px solid transparent; padding: 10px 16px 14px; overflow: hidden; max-height: 0; transition: max-height 0.25s ease; }
-    .detail.open { max-height: 600px; }
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
-    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; text-align: center; }
-    .stat-label { font-size: 7px; color: var(--text3); letter-spacing: 0.12em; margin-bottom: 2px; }
-    .stat-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px; }
-    .chg-row { font-size: 9px; color: var(--text3); display: flex; gap: 12px; margin-bottom: 8px; }
-    .group-tag { display: inline-block; font-size: 7px; padding: 2px 7px; border-radius: 3px; letter-spacing: 0.12em; margin-bottom: 8px; }
-    .thesis-text { font-size: 10px; color: var(--text4); line-height: 1.75; margin-bottom: 10px; }
-    .notes-section { border-top: 1px solid var(--border); padding-top: 8px; }
-    .notes-label { font-size: 7px; color: var(--text3); letter-spacing: 0.15em; margin-bottom: 5px; }
-    .notes-display { font-size: 10px; color: var(--text4); min-height: 28px; padding: 5px 7px; border: 1px dashed var(--border); border-radius: 4px; cursor: pointer; font-style: italic; }
-    .notes-display.has-note { font-style: normal; }
-    .notes-textarea { width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 5px; padding: 7px 9px; font-size: 10px; color: var(--text); font-family: inherit; resize: none; margin-bottom: 5px; }
-    .notes-btns { display: flex; gap: 5px; }
-    .btn { font-family: inherit; font-size: 9px; padding: 4px 12px; border-radius: 4px; cursor: pointer; letter-spacing: 0.1em; border: none; }
-    .btn-save { background: rgba(6,182,212,0.15); color: var(--cyan); border: 1px solid rgba(6,182,212,0.3); }
-    .btn-cancel { background: transparent; color: var(--text3); border: 1px solid var(--border2); }
-
-    /* Price alert banner */
-    #alert-banner { display: none; position: fixed; top: 0; left: 0; right: 0; padding: 12px 16px; font-size: 11px; z-index: 100; text-align: center; letter-spacing: 0.1em; }
-
-    /* Bottom nav area */
-    #footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg2); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-    #footer-left { font-size: 8px; color: var(--text3); letter-spacing: 0.1em; }
-    #footer-right { font-size: 8px; color: var(--border2); letter-spacing: 0.08em; }
-
-    /* Install prompt */
-    #install-banner { display: none; position: fixed; bottom: 60px; left: 12px; right: 12px; background: #0d1520; border: 1px solid var(--cyan); border-radius: 10px; padding: 12px 14px; z-index: 50; }
-    #install-banner p { font-size: 11px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
-    #install-banner .btns { display: flex; gap: 8px; }
-    .btn-install { flex: 1; }
-    .btn-install-yes { background: rgba(6,182,212,0.2); color: var(--cyan); border: 1px solid rgba(6,182,212,0.4); }
-    .btn-install-no  { background: transparent; color: var(--text3); border: 1px solid var(--border2); }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Watchlist"/>
+<meta name="theme-color" content="#07090f"/>
+<link rel="manifest" href="manifest.json"/>
+<title>My Watchlist</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07090f;color:#94a3b8;font-family:'JetBrains Mono',monospace;padding:16px 12px 80px}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:#f1f5f9;letter-spacing:-0.02em}
+.sub{font-size:9px;color:#334155;letter-spacing:0.2em;margin-bottom:16px;margin-top:2px}
+.summary{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pill{padding:3px 10px;background:#0a0f18;border:1px solid #1a2332;border-radius:20px;font-size:8px;letter-spacing:0.1em}
+.filters{display:flex;gap:4px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.fbtn{flex-shrink:0;padding:4px 10px;border-radius:20px;font-size:8px;letter-spacing:0.1em;cursor:pointer;border:1px solid #1a2332;background:transparent;color:#334155;font-family:inherit}
+.fbtn.on{font-weight:500}
+.grp-hdr{font-size:8px;letter-spacing:0.25em;padding:14px 0 4px;display:flex;align-items:center;gap:6px}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.row{display:flex;align-items:center;padding:11px 12px;gap:8px;cursor:pointer;border-left:2px solid transparent;border-radius:8px;margin-bottom:2px;background:#09111a}
+.row.open{background:#0d1520}
+.rdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;opacity:0.6}
+.tkr{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#f1f5f9;min-width:48px}
+.nm{flex:1;font-size:9px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdg{font-size:7px;padding:2px 5px;border-radius:3px;letter-spacing:0.08em}
+.bdg-b{background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.25)}
+.bdg-t{background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)}
+.pr{text-align:right;min-width:58px;flex-shrink:0}
+.pr .val{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#e2e8f0}
+.pr .chg{font-size:9px}
+.up{text-align:right;min-width:40px;flex-shrink:0}
+.up .lbl{font-size:7px;color:#334155;letter-spacing:0.1em}
+.up .val{font-size:10px;color:#22c55e;font-weight:500}
+.arr{font-size:9px;color:#1e293b;flex-shrink:0;transition:transform 0.15s}
+.arr.open{transform:rotate(180deg)}
+.detail{background:#0a0f18;border-left:2px solid transparent;padding:0 12px;max-height:0;overflow:hidden;transition:max-height 0.3s ease,padding 0.3s ease}
+.detail.open{max-height:500px;padding:10px 12px 14px}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+.sbox{background:#07090f;border:1px solid #111827;border-radius:6px;padding:6px 4px;text-align:center}
+.slbl{font-size:7px;color:#334155;letter-spacing:0.12em;margin-bottom:2px}
+.sval{font-family:'Syne',sans-serif;font-weight:700;font-size:12px}
+.gtag{display:inline-block;font-size:7px;padding:2px 7px;border-radius:3px;letter-spacing:0.12em;margin-bottom:8px}
+.thesis{font-size:10px;color:#64748b;line-height:1.75;margin-bottom:10px}
+.notes-wrap{border-top:1px solid #111827;padding-top:8px}
+.nlbl{font-size:7px;color:#334155;letter-spacing:0.15em;margin-bottom:5px}
+.ndisp{font-size:10px;color:#64748b;min-height:28px;padding:5px 7px;border:1px dashed #111827;border-radius:4px;cursor:pointer;font-style:italic}
+.ndisp.has{font-style:normal}
+.nta{width:100%;background:#07090f;border:1px solid #1e293b;border-radius:5px;padding:7px 9px;font-size:10px;color:#94a3b8;font-family:inherit;resize:none;margin-bottom:5px}
+.nbts{display:flex;gap:5px}
+.btn{font-family:inherit;font-size:9px;padding:4px 12px;border-radius:4px;cursor:pointer;letter-spacing:0.1em}
+.btn-s{background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)}
+.btn-c{background:transparent;color:#334155;border:1px solid #1a2332}
+.footer{position:fixed;bottom:0;left:0;right:0;padding:8px 16px;background:#0a0f18;border-top:1px solid #111827;display:flex;justify-content:space-between}
+.footer span{font-size:8px;color:#1e293b;letter-spacing:0.1em}
+.dots{color:#1e293b;font-size:12px}
+</style>
 </head>
 <body>
 
-<div id="header">
-  <div id="header-top">
-    <div>
-      <div id="title">WATCHLIST</div>
-      <div id="subtitle" id="last-update">LOADING PRICES...</div>
-    </div>
-    <button id="refresh-btn" onclick="refresh()" aria-label="Refresh">↻</button>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+  <div>
+    <h1>WATCHLIST</h1>
+    <div class="sub" id="ts">LOADING...</div>
   </div>
-  <div id="summary"></div>
-  <div id="filters"></div>
+  <button onclick="doRefresh()" id="rbtn" style="background:none;border:none;cursor:pointer;font-size:22px;color:#475569;margin-top:4px">↻</button>
 </div>
 
-<div id="sort-bar"></div>
+<div class="summary" id="sum"></div>
+<div class="filters" id="filt"></div>
 <div id="list"></div>
 
-<div id="footer">
-  <div id="footer-left">DELAYED ~15 MIN</div>
-  <div id="footer-right">NOT FINANCIAL ADVICE</div>
-</div>
-
-<div id="install-banner">
-  <p>📲 Add to your home screen for quick access!</p>
-  <div class="btns">
-    <button class="btn btn-install btn-install-yes" onclick="installApp()">ADD TO HOME SCREEN</button>
-    <button class="btn btn-install btn-install-no" onclick="dismissInstall()">LATER</button>
-  </div>
+<div class="footer">
+  <span>DELAYED ~15 MIN</span>
+  <span>NOT FINANCIAL ADVICE</span>
 </div>
 
 <script>
-// ─────────────────────────────────────────────
-// DATA
-// ─────────────────────────────────────────────
-const WATCHLIST = [
-  { ticker:"AG",   name:"First Majestic Silver", group:"SILVER MINERS",  buy:8.50,  target:18.00, thesis:"Core silver miner. Leveraged to silver price. Low AISC, high FCF potential at $30+ silver. Sprott conviction name." },
-  { ticker:"VZLA", name:"Vizsla Silver",          group:"SILVER MINERS",  buy:2.10,  target:6.00,  thesis:"High-grade Mexico project. Security incident resolved. Sprott-backed. Pre-production optionality play." },
-  { ticker:"DSV",  name:"Discovery Silver",       group:"SILVER MINERS",  buy:1.80,  target:5.00,  thesis:"Sprott-affiliated junior. Mexico jurisdiction risk but world-class deposit quality. Patience required." },
-  { ticker:"IREN", name:"IREN Ltd",               group:"AI DATA CENTER", buy:55.00, target:90.00, thesis:"$9.7B Microsoft deal. Renewable-powered. Pivoting from BTC mining to AI cloud. 810MW operating data centers." },
-  { ticker:"WULF", name:"TeraWulf",               group:"AI DATA CENTER", buy:18.00, target:30.00, thesis:"Nuclear/renewable powered. Google hosting deal. 1GW+ growth runway. Early-stage miner→AI pivot." },
-  { ticker:"APLD", name:"Applied Digital",        group:"AI DATA CENTER", buy:25.00, target:50.00, thesis:"$31B contracted revenue with investment-grade hyperscalers on 15-yr leases. High density AI factories." },
-  { ticker:"CIFR", name:"Cipher Digital",         group:"AI DATA CENTER", buy:5.00,  target:9.00,  thesis:"Amazon + Alphabet 15-yr leases. BYOC model = lower execution risk. 3.4GW site capacity." },
-  { ticker:"TLN",  name:"Talen Energy",           group:"ENERGY INFRA",   buy:320.00,target:475.00,thesis:"Nuclear + gas hybrid. AWS PPA locked in. 16 analyst consensus Buy. ~30% upside. Montour campus catalyst." },
-  { ticker:"CEG",  name:"Constellation Energy",   group:"ENERGY INFRA",   buy:270.00,target:390.00,thesis:"Largest US nuclear fleet. 20-yr Microsoft PPA. Three Mile Island restart. Clean baseload moat." },
-  { ticker:"PWR",  name:"Quanta Services",        group:"ENERGY INFRA",   buy:650.00,target:850.00,thesis:"Builds grid connections TO data centers. $44B backlog. 2.3x P/S cheap for growth. $2.4T TAM through 2030." },
-  { ticker:"EOSE", name:"Eos Energy",             group:"SPECULATIVE",    buy:5.00,  target:12.00, thesis:"US-made zinc batteries. $300-400M 2026 guidance. 7x revenue growth. IRA manufacturing credit dependent." },
-  { ticker:"UEC",  name:"Uranium Energy Corp",    group:"SPECULATIVE",    buy:12.00, target:19.00, thesis:"Zero debt. $818M liquid. First new US ISR uranium mine in a decade. Section 232 catalyst July 2026." },
-  { ticker:"SMR",  name:"NuScale Power",          group:"SPECULATIVE",    buy:9.00,  target:19.00, thesis:"Only NRC-certified SMR design in the US. Pre-revenue regulatory moat. 2027-28 commercial deployment." },
-  { ticker:"BW",   name:"Babcock & Wilcox",       group:"SPECULATIVE",    buy:15.00, target:25.00, thesis:"Record Q1 2026 on AI data center demand. $2.8B backlog. 157yr energy tech company. 3 analyst Buy ratings." },
-  { ticker:"NNE",  name:"NANO Nuclear Energy",    group:"SPECULATIVE",    buy:20.00, target:47.00, thesis:"NRC construction permit accepted May 2026. $569M cash. Supermicro MOU for AI data centers. 3-5yr horizon." },
+var WL = [
+  {t:"AG",   n:"First Majestic Silver", g:"SILVER",   b:8.50,  tg:18.00, th:"Core silver miner. Leveraged to silver price. Low AISC, high FCF potential at $30+ silver. Sprott conviction name."},
+  {t:"VZLA", n:"Vizsla Silver",          g:"SILVER",   b:2.10,  tg:6.00,  th:"High-grade Mexico project. Security incident resolved. Sprott-backed. Pre-production optionality play."},
+  {t:"DSV",  n:"Discovery Silver",       g:"SILVER",   b:1.80,  tg:5.00,  th:"Sprott-affiliated junior. Mexico jurisdiction risk but world-class deposit quality."},
+  {t:"IREN", n:"IREN Ltd",               g:"AI DATA",  b:55.00, tg:90.00, th:"$9.7B Microsoft deal. Renewable-powered. Pivoting from BTC mining to AI cloud. 810MW operating."},
+  {t:"WULF", n:"TeraWulf",               g:"AI DATA",  b:18.00, tg:30.00, th:"Nuclear/renewable powered. Google hosting deal. 1GW+ growth runway. Early miner to AI pivot."},
+  {t:"APLD", n:"Applied Digital",        g:"AI DATA",  b:25.00, tg:50.00, th:"$31B contracted revenue. 15yr hyperscaler leases. High density AI factories."},
+  {t:"CIFR", n:"Cipher Digital",         g:"AI DATA",  b:5.00,  tg:9.00,  th:"Amazon + Alphabet 15yr leases. BYOC model = lower risk. 3.4GW site capacity."},
+  {t:"TLN",  n:"Talen Energy",           g:"ENERGY",   b:320.00,tg:475.00,th:"Nuclear + gas. AWS PPA signed. 16 analyst Buy consensus. ~30% upside to target."},
+  {t:"CEG",  n:"Constellation Energy",   g:"ENERGY",   b:270.00,tg:390.00,th:"Largest US nuclear fleet. 20yr Microsoft PPA. Three Mile Island restart."},
+  {t:"PWR",  n:"Quanta Services",        g:"ENERGY",   b:650.00,tg:850.00,th:"Builds grid connections to data centers. $44B backlog. $2.4T TAM through 2030."},
+  {t:"EOSE", n:"Eos Energy",             g:"SPECULATIVE",b:5.00,tg:12.00, th:"US-made zinc batteries. $300-400M 2026 guidance. 7x revenue growth. IRA credit play."},
+  {t:"UEC",  n:"Uranium Energy Corp",    g:"SPECULATIVE",b:12.00,tg:19.00,th:"Zero debt. $818M liquid. First new US uranium mine in a decade. Section 232 July 2026."},
+  {t:"SMR",  n:"NuScale Power",          g:"SPECULATIVE",b:9.00, tg:19.00,th:"Only NRC-certified SMR design in the US. Pre-revenue regulatory moat. 2027-28 deployment."},
+  {t:"BW",   n:"Babcock & Wilcox",       g:"SPECULATIVE",b:15.00,tg:25.00,th:"Record Q1 2026 on AI data center demand. $2.8B backlog. 157yr energy tech company."},
+  {t:"NNE",  n:"NANO Nuclear Energy",    g:"SPECULATIVE",b:20.00,tg:47.00,th:"NRC construction permit accepted May 2026. $569M cash. Supermicro MOU. 3-5yr horizon."},
 ];
 
-const GROUP_META = {
-  "SILVER MINERS":  { color:"#94a3b8" },
-  "AI DATA CENTER": { color:"#06b6d4" },
-  "ENERGY INFRA":   { color:"#f97316" },
-  "SPECULATIVE":    { color:"#a855f7" },
+var GC = {
+  "SILVER":     "#94a3b8",
+  "AI DATA":    "#06b6d4",
+  "ENERGY":     "#f97316",
+  "SPECULATIVE":"#a855f7"
 };
 
-let prices   = {};
-let notes    = JSON.parse(localStorage.getItem("wl_notes") || "{}");
-let expanded = null;
-let filter   = "ALL";
-let sortBy   = "group";
-let editingTicker = null;
+var prices = {};
+var notes = {};
+var expanded = null;
+var activeFilter = "ALL";
+var editingTicker = null;
 
-// ─────────────────────────────────────────────
-// PRICE FETCHING
-// ─────────────────────────────────────────────
-async function fetchOne(ticker) {
-  const urls = [
-    `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=2d`,
-    `https://corsproxy.io/?https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=2d`,
+try { notes = JSON.parse(localStorage.getItem("wl_notes")||"{}"); } catch(e){}
+
+function fmt(n){
+  if(n==null||isNaN(n)) return "—";
+  if(n<1) return n.toFixed(3);
+  return n.toFixed(2);
+}
+function pct(n){
+  if(n==null||isNaN(n)) return "—";
+  return (n>=0?"+":"")+n.toFixed(2)+"%";
+}
+function upside(price,target){
+  if(!price||!target) return "—";
+  var u = ((target-price)/price*100);
+  return (u>=0?"+":"")+u.toFixed(0)+"%";
+}
+
+function fetchPrice(ticker, cb){
+  var url = "https://query2.finance.yahoo.com/v8/finance/chart/"+ticker+"?interval=1d&range=2d";
+  var proxies = [
+    url,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://corsproxy.io/?"+encodeURIComponent(url)
   ];
-  for (const url of urls) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
-      const d = await r.json();
-      const m = d?.chart?.result?.[0]?.meta;
-      if (m?.regularMarketPrice) {
-        const prev = m.chartPreviousClose || m.previousClose || m.regularMarketPrice;
-        return {
-          price:     m.regularMarketPrice,
-          prev:      prev,
-          change:    m.regularMarketPrice - prev,
-          changePct: ((m.regularMarketPrice - prev) / prev) * 100,
-        };
+  var idx = 0;
+  function tryNext(){
+    if(idx >= proxies.length){ cb(null); return; }
+    var u = proxies[idx++];
+    var xhr = new XMLHttpRequest();
+    xhr.timeout = 8000;
+    xhr.open("GET", u);
+    xhr.onload = function(){
+      try{
+        var d = JSON.parse(xhr.responseText);
+        var m = d.chart.result[0].meta;
+        if(m && m.regularMarketPrice){
+          var prev = m.chartPreviousClose || m.previousClose || m.regularMarketPrice;
+          cb({
+            price: m.regularMarketPrice,
+            prev: prev,
+            change: m.regularMarketPrice - prev,
+            changePct: ((m.regularMarketPrice-prev)/prev*100)
+          });
+          return;
+        }
+      }catch(e){}
+      tryNext();
+    };
+    xhr.onerror = function(){ tryNext(); };
+    xhr.ontimeout = function(){ tryNext(); };
+    xhr.send();
+  }
+  tryNext();
+}
+
+var pending = 0;
+function doRefresh(){
+  var btn = document.getElementById("rbtn");
+  btn.style.transform = "rotate(0deg)";
+  document.getElementById("ts").textContent = "FETCHING PRICES...";
+  pending = WL.length;
+  WL.forEach(function(w){
+    fetchPrice(w.t, function(data){
+      if(data) prices[w.t] = data;
+      pending--;
+      if(pending === 0){
+        var now = new Date();
+        document.getElementById("ts").textContent = "UPDATED "+now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+        btn.style.transform = "";
+        renderAll();
       }
-    } catch {}
-  }
-  return null;
+    });
+  });
 }
 
-async function refresh() {
-  const btn = document.getElementById("refresh-btn");
-  btn.classList.add("spinning");
-  document.getElementById("subtitle").textContent = "FETCHING PRICES...";
+setInterval(doRefresh, 3*60*1000);
 
-  const results = await Promise.all(WATCHLIST.map(w => fetchOne(w.ticker)));
-  WATCHLIST.forEach((w, i) => { if (results[i]) prices[w.ticker] = results[i]; });
-
-  const now = new Date();
-  document.getElementById("subtitle").textContent =
-    `UPDATED ${now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`;
-  btn.classList.remove("spinning");
-
+function renderAll(){
   renderSummary();
+  renderFilters();
   renderList();
-  checkAlerts();
 }
 
-// Auto-refresh every 3 minutes
-setInterval(refresh, 3 * 60 * 1000);
-
-// ─────────────────────────────────────────────
-// FORMAT HELPERS
-// ─────────────────────────────────────────────
-const fmt = (n, d=2) => n == null ? "—" : n < 1 ? n.toFixed(3) : n.toFixed(d);
-const pct = (n) => n == null ? "—" : (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
-const upside = (price, target) => {
-  if (!price || !target) return "—";
-  const u = ((target - price) / price * 100);
-  return (u >= 0 ? "+" : "") + u.toFixed(0) + "%";
-};
-
-// ─────────────────────────────────────────────
-// SUMMARY
-// ─────────────────────────────────────────────
-function renderSummary() {
-  const withP = WATCHLIST.filter(w => prices[w.ticker]?.price);
-  const gainers = withP.filter(w => (prices[w.ticker]?.changePct ?? 0) > 0).length;
-  const losers  = withP.filter(w => (prices[w.ticker]?.changePct ?? 0) < 0).length;
-  const mover   = [...withP].sort((a,b) =>
-    Math.abs(prices[b.ticker]?.changePct??0) - Math.abs(prices[a.ticker]?.changePct??0))[0];
-
-  const items = [
-    { label:"WATCHING", val: WATCHLIST.length, color:"#475569" },
-    { label:"▲", val: gainers, color:"#22c55e" },
-    { label:"▼", val: losers, color:"#ef4444" },
+function renderSummary(){
+  var wp = WL.filter(function(w){ return prices[w.t] && prices[w.t].price; });
+  var up = wp.filter(function(w){ return prices[w.t].changePct >= 0; }).length;
+  var dn = wp.filter(function(w){ return prices[w.t].changePct < 0; }).length;
+  var html = [
+    '<div class="pill"><span style="color:#334155">WATCHING </span><span style="color:#475569">'+WL.length+'</span></div>',
+    '<div class="pill"><span style="color:#334155">▲ </span><span style="color:#22c55e">'+up+'</span></div>',
+    '<div class="pill"><span style="color:#334155">▼ </span><span style="color:#ef4444">'+dn+'</span></div>',
   ];
-  if (mover) {
-    const mc = (prices[mover.ticker]?.changePct??0) >= 0 ? "#22c55e" : "#ef4444";
-    items.push({ label:"MOVER", val:`${mover.ticker} ${pct(prices[mover.ticker]?.changePct)}`, color: mc });
-  }
-
-  document.getElementById("summary").innerHTML = items.map(i =>
-    `<div class="sum-pill"><span style="color:#334155">${i.label} </span><span style="color:${i.color};font-weight:500">${i.val}</span></div>`
-  ).join("");
+  document.getElementById("sum").innerHTML = html.join("");
 }
 
-// ─────────────────────────────────────────────
-// FILTERS + SORT
-// ─────────────────────────────────────────────
-function renderFilters() {
-  const groups = ["ALL", ...Object.keys(GROUP_META)];
-  document.getElementById("filters").innerHTML = groups.map(g => {
-    const c = g === "ALL" ? "#475569" : GROUP_META[g].color;
-    const active = filter === g;
-    return `<button class="filter-btn${active?" active":""}"
-      style="${active ? `background:${c}18;border-color:${c}44;color:${c}` : ""}"
-      onclick="setFilter('${g}')">${g}</button>`;
+function renderFilters(){
+  var groups = ["ALL","SILVER","AI DATA","ENERGY","SPECULATIVE"];
+  var html = groups.map(function(g){
+    var c = g==="ALL" ? "#475569" : GC[g];
+    var on = activeFilter===g;
+    var st = on ? "background:"+c+"22;border-color:"+c+"44;color:"+c : "";
+    return '<button class="fbtn'+(on?" on":"')+'" style="'+st+'" onclick="setFilter(\''+g+'\')">'+g+'</button>';
   }).join("");
-
-  const sorts = [["group","GROUP"],["upside","UPSIDE"],["change","TODAY %"],["buyzone","BUY ZONE"]];
-  document.getElementById("sort-bar").innerHTML = sorts.map(([val,label]) =>
-    `<button class="sort-btn${sortBy===val?" active":""}" onclick="setSort('${val}')">${label}</button>`
-  ).join("");
+  document.getElementById("filt").innerHTML = html;
 }
 
-function setFilter(g) { filter = g; renderFilters(); renderList(); }
-function setSort(s)   { sortBy = s; renderFilters(); renderList(); }
+function setFilter(g){ activeFilter=g; renderAll(); }
 
-// ─────────────────────────────────────────────
-// LIST RENDERING
-// ─────────────────────────────────────────────
-function renderList() {
-  let items = WATCHLIST.filter(w => filter === "ALL" || w.group === filter);
-
-  items.sort((a, b) => {
-    if (sortBy === "group") return a.group.localeCompare(b.group) || a.ticker.localeCompare(b.ticker);
-    if (sortBy === "upside") {
-      const ua = prices[a.ticker]?.price ? (a.target - prices[a.ticker].price) / prices[a.ticker].price : -9;
-      const ub = prices[b.ticker]?.price ? (b.target - prices[b.ticker].price) / prices[b.ticker].price : -9;
-      return ub - ua;
-    }
-    if (sortBy === "change") return (prices[b.ticker]?.changePct??-999) - (prices[a.ticker]?.changePct??-999);
-    if (sortBy === "buyzone") {
-      const da = prices[a.ticker]?.price ? Math.abs(prices[a.ticker].price - a.buy) / a.buy : 9;
-      const db = prices[b.ticker]?.price ? Math.abs(prices[b.ticker].price - b.buy) / b.buy : 9;
-      return da - db;
-    }
-    return 0;
+function renderList(){
+  var items = WL.filter(function(w){ return activeFilter==="ALL"||w.g===activeFilter; });
+  var grouped = {};
+  items.forEach(function(w){ if(!grouped[w.g]) grouped[w.g]=[]; grouped[w.g].push(w); });
+  var html = "";
+  Object.keys(grouped).forEach(function(grp){
+    var c = GC[grp]||"#475569";
+    html += '<div class="grp-hdr"><div class="dot" style="background:'+c+'"></div><span style="color:'+c+'">'+grp+'</span></div>';
+    grouped[grp].forEach(function(w){
+      html += renderRow(w,c);
+    });
   });
-
-  // Group them
-  const grouped = {};
-  items.forEach(w => { if (!grouped[w.group]) grouped[w.group] = []; grouped[w.group].push(w); });
-
-  let html = "";
-  Object.entries(grouped).forEach(([grp, stocks]) => {
-    const c = GROUP_META[grp]?.color ?? "#475569";
-    html += `<div class="group-header"><div class="group-dot" style="background:${c}"></div><span style="color:${c}">${grp}</span></div>`;
-    stocks.forEach(w => { html += renderRow(w, c); });
-  });
-
   document.getElementById("list").innerHTML = html;
 }
 
-function renderRow(w, c) {
-  const p    = prices[w.ticker];
-  const isUp = (p?.changePct ?? 0) >= 0;
-  const isOpen = expanded === w.ticker;
-  const atBuy = p?.price && p.price <= w.buy * 1.08;
-  const hitTgt = p?.price && p.price >= w.target * 0.92;
-  const upVal  = upside(p?.price, w.target);
-
-  const badges = [
-    atBuy && !hitTgt ? `<span class="badge badge-buy">BUY ZONE</span>` : "",
-    hitTgt           ? `<span class="badge badge-tgt">AT TARGET</span>` : "",
-  ].join("");
-
-  const priceBlock = p
-    ? `<div class="row-price">$${fmt(p.price)}</div>
-       <div class="row-chg" style="color:${isUp?"#22c55e":"#ef4444"}">${pct(p.changePct)}</div>`
-    : `<div class="loading-dots">···</div>`;
-
-  const detailHtml = renderDetail(w, p, c);
-
-  return `
-    <div id="wrap-${w.ticker}">
-      <div class="stock-row${isOpen?" open":""}" style="border-left-color:${isOpen?c:"transparent"}"
-           onclick="toggleRow('${w.ticker}')">
-        <div class="row-dot" style="background:${c}"></div>
-        <div class="row-ticker">${w.ticker}</div>
-        <div class="row-name">${w.name}</div>
-        <div class="badges">${badges}</div>
-        <div class="row-price-block">${priceBlock}</div>
-        <div class="row-upside-block">
-          <div class="row-upside-label">TO TGT</div>
-          <div class="row-upside-val">${upVal}</div>
-        </div>
-        <div class="row-arrow${isOpen?" open"}">▾</div>
-      </div>
-      ${detailHtml}
-    </div>`;
+function renderRow(w,c){
+  var p = prices[w.t];
+  var isUp = p ? p.changePct >= 0 : true;
+  var isOpen = expanded===w.t;
+  var atBuy = p && p.price <= w.b*1.08;
+  var hitTgt = p && p.price >= w.tg*0.92;
+  var upsideVal = upside(p&&p.price, w.tg);
+  var bdg = (atBuy&&!hitTgt?'<span class="bdg bdg-b">BUY ZONE</span>':'')+(hitTgt?'<span class="bdg bdg-t">AT TARGET</span>':'');
+  var prBlock = p
+    ? '<div class="val">$'+fmt(p.price)+'</div><div class="chg" style="color:'+(isUp?"#22c55e":"#ef4444")+'">'+pct(p.changePct)+'</div>'
+    : '<div class="dots">···</div>';
+  var detail = renderDetail(w,p,c);
+  return '<div id="wrap-'+w.t+'">'
+    +'<div class="row'+(isOpen?" open":"")+'" style="border-left-color:'+(isOpen?c:"transparent")+'" onclick="toggleRow(\''+w.t+'\')">'
+    +'<div class="rdot" style="background:'+c+'"></div>'
+    +'<div class="tkr">'+w.t+'</div>'
+    +'<div class="nm">'+w.n+'</div>'
+    +'<div>'+bdg+'</div>'
+    +'<div class="pr">'+prBlock+'</div>'
+    +'<div class="up"><div class="lbl">TO TGT</div><div class="val">'+upsideVal+'</div></div>'
+    +'<div class="arr'+(isOpen?" open":"")+'">▾</div>'
+    +'</div>'
+    +detail
+    +'</div>';
 }
 
-function renderDetail(w, p, c) {
-  const isUp = (p?.changePct ?? 0) >= 0;
-  const note = notes[w.ticker] || "";
-  const isEditing = editingTicker === w.ticker;
-  const isOpen = expanded === w.ticker;
-
-  const stats = [
-    { label:"CURRENT",  val: p?.price ? `$${fmt(p.price)}` : "—",     color:"#e2e8f0" },
-    { label:"BUY ZONE", val: `$${fmt(w.buy)}`,                          color:"#22c55e" },
-    { label:"TARGET",   val: `$${fmt(w.target)}`,                       color:"#06b6d4" },
-    { label:"UPSIDE",   val: upside(p?.price, w.target),                color:"#f97316" },
+function renderDetail(w,p,c){
+  var isOpen = expanded===w.t;
+  var isUp = p ? p.changePct>=0 : true;
+  var note = notes[w.t]||"";
+  var isEditing = editingTicker===w.t;
+  var upsideVal = upside(p&&p.price,w.tg);
+  var stats = [
+    {l:"CURRENT", v:p?"$"+fmt(p.price):"—", c:"#e2e8f0"},
+    {l:"BUY ZONE",v:"$"+fmt(w.b),           c:"#22c55e"},
+    {l:"TARGET",  v:"$"+fmt(w.tg),           c:"#06b6d4"},
+    {l:"UPSIDE",  v:upsideVal,               c:"#f97316"},
   ];
-
-  const chgRow = p ? `
-    <div class="chg-row">
-      <span>PREV <span style="color:#475569">$${fmt(p.prev)}</span></span>
-      <span>CHG <span style="color:${isUp?"#22c55e":"#ef4444"}">${p.change>=0?"+":""}${fmt(p.change)}</span></span>
-    </div>` : "";
-
-  const notesHtml = isEditing ? `
-    <textarea class="notes-textarea" id="note-input-${w.ticker}" rows="2"
-      placeholder="Add your note...">${note}</textarea>
-    <div class="notes-btns">
-      <button class="btn btn-save" onclick="saveNote('${w.ticker}')">SAVE</button>
-      <button class="btn btn-cancel" onclick="cancelNote()">CANCEL</button>
-    </div>` : `
-    <div class="notes-display${note?" has-note":""}" onclick="editNote('${w.ticker}')">
-      ${note || "Tap to add a note..."}
-    </div>`;
-
-  return `
-    <div class="detail${isOpen?" open":""}" style="border-left-color:${c}">
-      <div class="stats-grid">
-        ${stats.map(s=>`<div class="stat-box">
-          <div class="stat-label">${s.label}</div>
-          <div class="stat-val" style="color:${s.color}">${s.val}</div>
-        </div>`).join("")}
-      </div>
-      ${chgRow}
-      <div class="group-tag" style="background:${c}12;border:1px solid ${c}25;color:${c}">${w.group}</div>
-      <div class="thesis-text">${w.thesis}</div>
-      <div class="notes-section">
-        <div class="notes-label">YOUR NOTES</div>
-        ${notesHtml}
-      </div>
-    </div>`;
+  var statsHtml = stats.map(function(s){
+    return '<div class="sbox"><div class="slbl">'+s.l+'</div><div class="sval" style="color:'+s.c+'">'+s.v+'</div></div>';
+  }).join("");
+  var chgHtml = p ? '<div style="font-size:9px;color:#334155;display:flex;gap:12px;margin-bottom:8px"><span>PREV <span style="color:#475569">$'+fmt(p.prev)+'</span></span><span>CHG <span style="color:'+(isUp?"#22c55e":"#ef4444")+'">'+(p.change>=0?"+":"")+fmt(p.change)+'</span></span></div>' : "";
+  var notesHtml = isEditing
+    ? '<textarea class="nta" id="ni-'+w.t+'" rows="2">'+note+'</textarea><div class="nbts"><button class="btn btn-s" onclick="saveNote(\''+w.t+'\')">SAVE</button><button class="btn btn-c" onclick="cancelNote()">CANCEL</button></div>'
+    : '<div class="ndisp'+(note?" has":"")+'" onclick="editNote(\''+w.t+'\')">'+( note||"Tap to add a note...")+'</div>';
+  return '<div class="detail'+(isOpen?" open":"")+'" style="border-left-color:'+c+'">'
+    +'<div class="sgrid">'+statsHtml+'</div>'
+    +chgHtml
+    +'<div class="gtag" style="background:'+c+'12;border:1px solid '+c+'25;color:'+c+'">'+w.g+'</div>'
+    +'<div class="thesis">'+w.th+'</div>'
+    +'<div class="notes-wrap"><div class="nlbl">YOUR NOTES</div>'+notesHtml+'</div>'
+    +'</div>';
 }
 
-function toggleRow(ticker) {
-  if (editingTicker && editingTicker !== ticker) cancelNote();
-  expanded = expanded === ticker ? null : ticker;
-  renderList();
+function toggleRow(t){
+  if(editingTicker && editingTicker!==t) cancelNote();
+  expanded = expanded===t ? null : t;
+  renderAll();
 }
 
-function editNote(ticker) {
-  editingTicker = ticker;
-  renderList();
-  setTimeout(() => {
-    const el = document.getElementById(`note-input-${ticker}`);
-    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-  }, 50);
+function editNote(t){
+  editingTicker=t;
+  renderAll();
+  setTimeout(function(){
+    var el=document.getElementById("ni-"+t);
+    if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}
+  },50);
 }
 
-function saveNote(ticker) {
-  const el = document.getElementById(`note-input-${ticker}`);
-  if (el) {
-    notes[ticker] = el.value.trim();
-    localStorage.setItem("wl_notes", JSON.stringify(notes));
-  }
-  editingTicker = null;
-  renderList();
+function saveNote(t){
+  var el=document.getElementById("ni-"+t);
+  if(el){ notes[t]=el.value.trim(); try{localStorage.setItem("wl_notes",JSON.stringify(notes));}catch(e){} }
+  editingTicker=null;
+  renderAll();
 }
 
-function cancelNote() { editingTicker = null; renderList(); }
+function cancelNote(){ editingTicker=null; renderAll(); }
 
-// ─────────────────────────────────────────────
-// ALERTS
-// ─────────────────────────────────────────────
-function checkAlerts() {
-  const hits = WATCHLIST.filter(w => {
-    const p = prices[w.ticker]?.price;
-    return p && p <= w.buy * 1.05;
-  });
-  if (hits.length > 0 && Notification.permission === "granted") {
-    new Notification("📉 Buy Zone Alert", {
-      body: `${hits.map(w=>w.ticker).join(", ")} near buy zone`,
-      icon: "/icon-192.png",
-    });
-  }
-}
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
 
-// ─────────────────────────────────────────────
-// NOTIFICATIONS PERMISSION
-// ─────────────────────────────────────────────
-function requestNotifications() {
-  if ("Notification" in window && Notification.permission === "default") {
-    Notification.requestPermission();
-  }
-}
-
-// ─────────────────────────────────────────────
-// PWA INSTALL
-// ─────────────────────────────────────────────
-let deferredPrompt = null;
-
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  if (!localStorage.getItem("install-dismissed")) {
-    setTimeout(() => { document.getElementById("install-banner").style.display = "block"; }, 2000);
-  }
-});
-
-function installApp() {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.then(() => {
-      deferredPrompt = null;
-      dismissInstall();
-    });
-  } else {
-    // iOS instructions
-    document.getElementById("install-banner").querySelector("p").textContent =
-      "On iPhone: tap the Share button ↑ then \"Add to Home Screen\"";
-  }
-}
-
-function dismissInstall() {
-  localStorage.setItem("install-dismissed", "1");
-  document.getElementById("install-banner").style.display = "none";
-}
-
-// ─────────────────────────────────────────────
-// SERVICE WORKER
-// ─────────────────────────────────────────────
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
-}
-
-// ─────────────────────────────────────────────
-// INIT
-// ─────────────────────────────────────────────
-renderFilters();
-renderList();
-refresh();
-setTimeout(requestNotifications, 3000);
+renderAll();
+doRefresh();
 </script>
 </body>
 </html>
