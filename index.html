@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Watchlist"/>
+<meta name="theme-color" content="#07090f"/>
+<link rel="manifest" href="manifest.json"/>
+<title>My Watchlist</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07090f;color:#94a3b8;font-family:'JetBrains Mono',monospace;padding:16px 12px 80px}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:#f1f5f9;letter-spacing:-0.02em}
+.sub{font-size:9px;color:#334155;letter-spacing:0.2em;margin-bottom:16px;margin-top:2px}
+.summary{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pill{padding:3px 10px;background:#0a0f18;border:1px solid #1a2332;border-radius:20px;font-size:8px;letter-spacing:0.1em}
+.filters{display:flex;gap:4px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.fbtn{flex-shrink:0;padding:4px 10px;border-radius:20px;font-size:8px;letter-spacing:0.1em;cursor:pointer;border:1px solid #1a2332;background:transparent;color:#334155;font-family:inherit}
+.fbtn.on{font-weight:500}
+.grp-hdr{font-size:8px;letter-spacing:0.25em;padding:14px 0 4px;display:flex;align-items:center;gap:6px}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.row{display:flex;align-items:center;padding:11px 12px;gap:8px;cursor:pointer;border-left:2px solid transparent;border-radius:8px;margin-bottom:2px;background:#09111a}
+.row.open{background:#0d1520}
+.rdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;opacity:0.6}
+.tkr{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#f1f5f9;min-width:48px}
+.nm{flex:1;font-size:9px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdg{font-size:7px;padding:2px 5px;border-radius:3px;letter-spacing:0.08em}
+.bdg-b{background:rgba(34,197,94,0.12);color:#22c55e;border:1px solid rgba(34,197,94,0.25)}
+.bdg-t{background:rgba(251,191,36,0.12);color:#fbbf24;border:1px solid rgba(251,191,36,0.25)}
+.pr{text-align:right;min-width:58px;flex-shrink:0}
+.pr .val{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#e2e8f0}
+.pr .chg{font-size:9px}
+.up{text-align:right;min-width:40px;flex-shrink:0}
+.up .lbl{font-size:7px;color:#334155;letter-spacing:0.1em}
+.up .val{font-size:10px;color:#22c55e;font-weight:500}
+.arr{font-size:9px;color:#1e293b;flex-shrink:0;transition:transform 0.15s}
+.arr.open{transform:rotate(180deg)}
+.detail{background:#0a0f18;border-left:2px solid transparent;padding:0 12px;max-height:0;overflow:hidden;transition:max-height 0.3s ease,padding 0.3s ease}
+.detail.open{max-height:500px;padding:10px 12px 14px}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+.sbox{background:#07090f;border:1px solid #111827;border-radius:6px;padding:6px 4px;text-align:center}
+.slbl{font-size:7px;color:#334155;letter-spacing:0.12em;margin-bottom:2px}
+.sval{font-family:'Syne',sans-serif;font-weight:700;font-size:12px}
+.gtag{display:inline-block;font-size:7px;padding:2px 7px;border-radius:3px;letter-spacing:0.12em;margin-bottom:8px}
+.thesis{font-size:10px;color:#64748b;line-height:1.75;margin-bottom:10px}
+.notes-wrap{border-top:1px solid #111827;padding-top:8px}
+.nlbl{font-size:7px;color:#334155;letter-spacing:0.15em;margin-bottom:5px}
+.ndisp{font-size:10px;color:#64748b;min-height:28px;padding:5px 7px;border:1px dashed #111827;border-radius:4px;cursor:pointer;font-style:italic}
+.ndisp.has{font-style:normal}
+.nta{width:100%;background:#07090f;border:1px solid #1e293b;border-radius:5px;padding:7px 9px;font-size:10px;color:#94a3b8;font-family:inherit;resize:none;margin-bottom:5px}
+.nbts{display:flex;gap:5px}
+.btn{font-family:inherit;font-size:9px;padding:4px 12px;border-radius:4px;cursor:pointer;letter-spacing:0.1em}
+.btn-s{background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)}
+.btn-c{background:transparent;color:#334155;border:1px solid #1a2332}
+.footer{position:fixed;bottom:0;left:0;right:0;padding:8px 16px;background:#0a0f18;border-top:1px solid #111827;display:flex;justify-content:space-between}
+.footer span{font-size:8px;color:#1e293b;letter-spacing:0.1em}
+.dots{color:#1e293b;font-size:12px}
+</style>
+</head>
+<body>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+  <div>
+    <h1>WATCHLIST</h1>
+    <div class="sub" id="ts">LOADING...</div>
+  </div>
+  <button onclick="doRefresh()" id="rbtn" style="background:none;border:none;cursor:pointer;font-size:22px;color:#475569;margin-top:4px">↻</button>
+</div>
+
+<div class="summary" id="sum"></div>
+<div class="filters" id="filt"></div>
+<div id="list"></div>
+
+<div class="footer">
+  <span>DELAYED ~15 MIN</span>
+  <span>NOT FINANCIAL ADVICE</span>
+</div>
+
+<script>
+var WL = [
+  {t:"AG",   n:"First Majestic Silver", g:"SILVER",   b:8.50,  tg:18.00, th:"Core silver miner. Leveraged to silver price. Low AISC, high FCF potential at $30+ silver. Sprott conviction name."},
+  {t:"VZLA", n:"Vizsla Silver",          g:"SILVER",   b:2.10,  tg:6.00,  th:"High-grade Mexico project. Security incident resolved. Sprott-backed. Pre-production optionality play."},
+  {t:"DSV",  n:"Discovery Silver",       g:"SILVER",   b:1.80,  tg:5.00,  th:"Sprott-affiliated junior. Mexico jurisdiction risk but world-class deposit quality."},
+  {t:"IREN", n:"IREN Ltd",               g:"AI DATA",  b:55.00, tg:90.00, th:"$9.7B Microsoft deal. Renewable-powered. Pivoting from BTC mining to AI cloud. 810MW operating."},
+  {t:"WULF", n:"TeraWulf",               g:"AI DATA",  b:18.00, tg:30.00, th:"Nuclear/renewable powered. Google hosting deal. 1GW+ growth runway. Early miner to AI pivot."},
+  {t:"APLD", n:"Applied Digital",        g:"AI DATA",  b:25.00, tg:50.00, th:"$31B contracted revenue. 15yr hyperscaler leases. High density AI factories."},
+  {t:"CIFR", n:"Cipher Digital",         g:"AI DATA",  b:5.00,  tg:9.00,  th:"Amazon + Alphabet 15yr leases. BYOC model = lower risk. 3.4GW site capacity."},
+  {t:"TLN",  n:"Talen Energy",           g:"ENERGY",   b:320.00,tg:475.00,th:"Nuclear + gas. AWS PPA signed. 16 analyst Buy consensus. ~30% upside to target."},
+  {t:"CEG",  n:"Constellation Energy",   g:"ENERGY",   b:270.00,tg:390.00,th:"Largest US nuclear fleet. 20yr Microsoft PPA. Three Mile Island restart."},
+  {t:"PWR",  n:"Quanta Services",        g:"ENERGY",   b:650.00,tg:850.00,th:"Builds grid connections to data centers. $44B backlog. $2.4T TAM through 2030."},
+  {t:"EOSE", n:"Eos Energy",             g:"SPECULATIVE",b:5.00,tg:12.00, th:"US-made zinc batteries. $300-400M 2026 guidance. 7x revenue growth. IRA credit play."},
+  {t:"UEC",  n:"Uranium Energy Corp",    g:"SPECULATIVE",b:12.00,tg:19.00,th:"Zero debt. $818M liquid. First new US uranium mine in a decade. Section 232 July 2026."},
+  {t:"SMR",  n:"NuScale Power",          g:"SPECULATIVE",b:9.00, tg:19.00,th:"Only NRC-certified SMR design in the US. Pre-revenue regulatory moat. 2027-28 deployment."},
+  {t:"BW",   n:"Babcock & Wilcox",       g:"SPECULATIVE",b:15.00,tg:25.00,th:"Record Q1 2026 on AI data center demand. $2.8B backlog. 157yr energy tech company."},
+  {t:"NNE",  n:"NANO Nuclear Energy",    g:"SPECULATIVE",b:20.00,tg:47.00,th:"NRC construction permit accepted May 2026. $569M cash. Supermicro MOU. 3-5yr horizon."},
+];
+
+var GC = {
+  "SILVER":     "#94a3b8",
+  "AI DATA":    "#06b6d4",
+  "ENERGY":     "#f97316",
+  "SPECULATIVE":"#a855f7"
+};
+
+var prices = {};
+var notes = {};
+var expanded = null;
+var activeFilter = "ALL";
+var editingTicker = null;
+
+try { notes = JSON.parse(localStorage.getItem("wl_notes")||"{}"); } catch(e){}
+
+function fmt(n){
+  if(n==null||isNaN(n)) return "—";
+  if(n<1) return n.toFixed(3);
+  return n.toFixed(2);
+}
+function pct(n){
+  if(n==null||isNaN(n)) return "—";
+  return (n>=0?"+":"")+n.toFixed(2)+"%";
+}
+function upside(price,target){
+  if(!price||!target) return "—";
+  var u = ((target-price)/price*100);
+  return (u>=0?"+":"")+u.toFixed(0)+"%";
+}
+
+function fetchPrice(ticker, cb){
+  var url = "https://query2.finance.yahoo.com/v8/finance/chart/"+ticker+"?interval=1d&range=2d";
+  var proxies = [
+    url,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://corsproxy.io/?"+encodeURIComponent(url)
+  ];
+  var idx = 0;
+  function tryNext(){
+    if(idx >= proxies.length){ cb(null); return; }
+    var u = proxies[idx++];
+    var xhr = new XMLHttpRequest();
+    xhr.timeout = 8000;
+    xhr.open("GET", u);
+    xhr.onload = function(){
+      try{
+        var d = JSON.parse(xhr.responseText);
+        var m = d.chart.result[0].meta;
+        if(m && m.regularMarketPrice){
+          var prev = m.chartPreviousClose || m.previousClose || m.regularMarketPrice;
+          cb({
+            price: m.regularMarketPrice,
+            prev: prev,
+            change: m.regularMarketPrice - prev,
+            changePct: ((m.regularMarketPrice-prev)/prev*100)
+          });
+          return;
+        }
+      }catch(e){}
+      tryNext();
+    };
+    xhr.onerror = function(){ tryNext(); };
+    xhr.ontimeout = function(){ tryNext(); };
+    xhr.send();
+  }
+  tryNext();
+}
+
+var pending = 0;
+function doRefresh(){
+  var btn = document.getElementById("rbtn");
+  btn.style.transform = "rotate(0deg)";
+  document.getElementById("ts").textContent = "FETCHING PRICES...";
+  pending = WL.length;
+  WL.forEach(function(w){
+    fetchPrice(w.t, function(data){
+      if(data) prices[w.t] = data;
+      pending--;
+      if(pending === 0){
+        var now = new Date();
+        document.getElementById("ts").textContent = "UPDATED "+now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+        btn.style.transform = "";
+        renderAll();
+      }
+    });
+  });
+}
+
+setInterval(doRefresh, 3*60*1000);
+
+function renderAll(){
+  renderSummary();
+  renderFilters();
+  renderList();
+}
+
+function renderSummary(){
+  var wp = WL.filter(function(w){ return prices[w.t] && prices[w.t].price; });
+  var up = wp.filter(function(w){ return prices[w.t].changePct >= 0; }).length;
+  var dn = wp.filter(function(w){ return prices[w.t].changePct < 0; }).length;
+  var html = [
+    '<div class="pill"><span style="color:#334155">WATCHING </span><span style="color:#475569">'+WL.length+'</span></div>',
+    '<div class="pill"><span style="color:#334155">▲ </span><span style="color:#22c55e">'+up+'</span></div>',
+    '<div class="pill"><span style="color:#334155">▼ </span><span style="color:#ef4444">'+dn+'</span></div>',
+  ];
+  document.getElementById("sum").innerHTML = html.join("");
+}
+
+function renderFilters(){
+  var groups = ["ALL","SILVER","AI DATA","ENERGY","SPECULATIVE"];
+  var html = groups.map(function(g){
+    var c = g==="ALL" ? "#475569" : GC[g];
+    var on = activeFilter===g;
+    var st = on ? "background:"+c+"22;border-color:"+c+"44;color:"+c : "";
+    return '<button class="fbtn'+(on?" on":"')+'" style="'+st+'" onclick="setFilter(\''+g+'\')">'+g+'</button>';
+  }).join("");
+  document.getElementById("filt").innerHTML = html;
+}
+
+function setFilter(g){ activeFilter=g; renderAll(); }
+
+function renderList(){
+  var items = WL.filter(function(w){ return activeFilter==="ALL"||w.g===activeFilter; });
+  var grouped = {};
+  items.forEach(function(w){ if(!grouped[w.g]) grouped[w.g]=[]; grouped[w.g].push(w); });
+  var html = "";
+  Object.keys(grouped).forEach(function(grp){
+    var c = GC[grp]||"#475569";
+    html += '<div class="grp-hdr"><div class="dot" style="background:'+c+'"></div><span style="color:'+c+'">'+grp+'</span></div>';
+    grouped[grp].forEach(function(w){
+      html += renderRow(w,c);
+    });
+  });
+  document.getElementById("list").innerHTML = html;
+}
+
+function renderRow(w,c){
+  var p = prices[w.t];
+  var isUp = p ? p.changePct >= 0 : true;
+  var isOpen = expanded===w.t;
+  var atBuy = p && p.price <= w.b*1.08;
+  var hitTgt = p && p.price >= w.tg*0.92;
+  var upsideVal = upside(p&&p.price, w.tg);
+  var bdg = (atBuy&&!hitTgt?'<span class="bdg bdg-b">BUY ZONE</span>':'')+(hitTgt?'<span class="bdg bdg-t">AT TARGET</span>':'');
+  var prBlock = p
+    ? '<div class="val">$'+fmt(p.price)+'</div><div class="chg" style="color:'+(isUp?"#22c55e":"#ef4444")+'">'+pct(p.changePct)+'</div>'
+    : '<div class="dots">···</div>';
+  var detail = renderDetail(w,p,c);
+  return '<div id="wrap-'+w.t+'">'
+    +'<div class="row'+(isOpen?" open":"")+'" style="border-left-color:'+(isOpen?c:"transparent")+'" onclick="toggleRow(\''+w.t+'\')">'
+    +'<div class="rdot" style="background:'+c+'"></div>'
+    +'<div class="tkr">'+w.t+'</div>'
+    +'<div class="nm">'+w.n+'</div>'
+    +'<div>'+bdg+'</div>'
+    +'<div class="pr">'+prBlock+'</div>'
+    +'<div class="up"><div class="lbl">TO TGT</div><div class="val">'+upsideVal+'</div></div>'
+    +'<div class="arr'+(isOpen?" open":"")+'">▾</div>'
+    +'</div>'
+    +detail
+    +'</div>';
+}
+
+function renderDetail(w,p,c){
+  var isOpen = expanded===w.t;
+  var isUp = p ? p.changePct>=0 : true;
+  var note = notes[w.t]||"";
+  var isEditing = editingTicker===w.t;
+  var upsideVal = upside(p&&p.price,w.tg);
+  var stats = [
+    {l:"CURRENT", v:p?"$"+fmt(p.price):"—", c:"#e2e8f0"},
+    {l:"BUY ZONE",v:"$"+fmt(w.b),           c:"#22c55e"},
+    {l:"TARGET",  v:"$"+fmt(w.tg),           c:"#06b6d4"},
+    {l:"UPSIDE",  v:upsideVal,               c:"#f97316"},
+  ];
+  var statsHtml = stats.map(function(s){
+    return '<div class="sbox"><div class="slbl">'+s.l+'</div><div class="sval" style="color:'+s.c+'">'+s.v+'</div></div>';
+  }).join("");
+  var chgHtml = p ? '<div style="font-size:9px;color:#334155;display:flex;gap:12px;margin-bottom:8px"><span>PREV <span style="color:#475569">$'+fmt(p.prev)+'</span></span><span>CHG <span style="color:'+(isUp?"#22c55e":"#ef4444")+'">'+(p.change>=0?"+":"")+fmt(p.change)+'</span></span></div>' : "";
+  var notesHtml = isEditing
+    ? '<textarea class="nta" id="ni-'+w.t+'" rows="2">'+note+'</textarea><div class="nbts"><button class="btn btn-s" onclick="saveNote(\''+w.t+'\')">SAVE</button><button class="btn btn-c" onclick="cancelNote()">CANCEL</button></div>'
+    : '<div class="ndisp'+(note?" has":"")+'" onclick="editNote(\''+w.t+'\')">'+( note||"Tap to add a note...")+'</div>';
+  return '<div class="detail'+(isOpen?" open":"")+'" style="border-left-color:'+c+'">'
+    +'<div class="sgrid">'+statsHtml+'</div>'
+    +chgHtml
+    +'<div class="gtag" style="background:'+c+'12;border:1px solid '+c+'25;color:'+c+'">'+w.g+'</div>'
+    +'<div class="thesis">'+w.th+'</div>'
+    +'<div class="notes-wrap"><div class="nlbl">YOUR NOTES</div>'+notesHtml+'</div>'
+    +'</div>';
+}
+
+function toggleRow(t){
+  if(editingTicker && editingTicker!==t) cancelNote();
+  expanded = expanded===t ? null : t;
+  renderAll();
+}
+
+function editNote(t){
+  editingTicker=t;
+  renderAll();
+  setTimeout(function(){
+    var el=document.getElementById("ni-"+t);
+    if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}
+  },50);
+}
+
+function saveNote(t){
+  var el=document.getElementById("ni-"+t);
+  if(el){ notes[t]=el.value.trim(); try{localStorage.setItem("wl_notes",JSON.stringify(notes));}catch(e){} }
+  editingTicker=null;
+  renderAll();
+}
+
+function cancelNote(){ editingTicker=null; renderAll(); }
+
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
+
+renderAll();
+doRefresh();
+</script>
+</body>
+</html>
